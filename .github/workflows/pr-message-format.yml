@@ -1,0 +1,43 @@
+name: PR Message Format
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  validate-pr-message:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR title (Conventional Commits style)
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            chore
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            revert
+          requireScope: false
+
+      - name: Validate PR body sections
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = (context.payload.pull_request.body || '').trim();
+            const required = [/##\s+Summary/i, /##\s+Why/i, /##\s+Validation/i];
+            const missing = required.filter((r) => !r.test(body));
+            if (missing.length) {
+              core.setFailed('PR body must include sections: ## Summary, ## Why, ## Validation');
+            }
